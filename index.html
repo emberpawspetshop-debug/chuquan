@@ -1576,7 +1576,7 @@ function renderPanel(kind){
   const row=(n,d,btn)=>`<div class="row" style="margin-top:6px"><div class="t"><b>${n}</b><span>${d}</span></div>${btn}</div>`;
   const btn=(a,lbl,dis,extra='')=>`<button class="sm" data-a="${a}" ${extra} ${dis?'disabled':''}>${lbl}</button>`;
   const F=S.farm;
-  if(kind==='mk'){h=`<div class="row"><h3 class="t">Sạp nguyên liệu chợ</h3>${close}</div>`+IK.map(k=>{const c=ingP(k)*5;return`<div class="row" style="margin-top:4px"><img src="${IICON[k]}" alt="" style="width:36px;height:36px"><div class="t"><b>${ING[k].n} · có ${S.inv[k]||0}</b><span>${V(ingP(k))}/phần</span></div><button class="sm" data-a="mk" data-k="${k}" ${S.money<c?'disabled':''}>+5 · ${V(c)}</button></div>`;}).join('');}
+  if(kind==='mk'){h=`<div class="row"><h3 class="t">Sạp nguyên liệu chợ</h3>${close}</div>`+IK.map(k=>{const c=ingP(k)*50;return`<div class="row" style="margin-top:4px"><img src="${IICON[k]}" alt="" style="width:36px;height:36px"><div class="t"><b>${ING[k].n} · có ${S.inv[k]||0}</b><span>${V(ingP(k))}/phần</span></div><button class="sm" data-a="mk" data-k="${k}" ${S.money<c?'disabled':''}>+50 · ${V(c)}</button></div>`;}).join('');}
   if(kind==='furn'){
     const it=(n,d,a,c,dis,done)=>row(n,d,done?`<button class="sm" disabled>${done}</button>`:`<button class="sm" data-a="${a}" ${dis||S.money<c?'disabled':''}>${V(c)}</button>`);
     h=`<div class="row"><h3 class="t">Tiệm Nội Thất · Điện máy</h3>${close}</div><p class="st" style="font-size:12px;color:#8a6a4a">Giao tới: ${brName(S.cur)}${nBr()>1?' (vào quán khác trước nếu muốn giao chỗ khác)':''}</p>`+
@@ -1679,7 +1679,7 @@ app.addEventListener('click',e=>{
     case 'pbuyall':{const n=CAP.heo-F.pigs.length;if(n>0&&pay(1e5*n)){for(let i=0;i<n;i++){F.pigs.push({age:0,fed:0});D.pigs.push({x:PEN.x+.6+Math.random()*1.8,y:PEN.y+.6+Math.random()*1.8,t:Math.random()*5});}S.st.pigb=(S.st.pigb||0)+n;}re();break;}
     case 'buyland':if(pay(LAND_COST)){S.land=1;toast('Bạn đã mua được đất!','#9cff57');}re();break;
     case 'build':if(pay(BUILD_COST)){S.land=2;S.buildStart=S.day;toast('Khởi công xây nhà!','#9cff57');}re();break;
-    case 'mk':{const k=b.dataset.k,c=ingP(k)*5;if(pay(c)){S.inv[k]+=5;S.todayNL+=c;S.st.mk=(S.st.mk||0)+1;fx('+5 '+ING[k].n.toLowerCase());}re();break;}
+    case 'mk':{const k=b.dataset.k,c=ingP(k)*50;if(pay(c)){S.inv[k]+=50;S.todayNL+=c;S.st.mk=(S.st.mk||0)+1;fx('+50 '+ING[k].n.toLowerCase());}re();break;}
     case 'dl':{const k=b.dataset.k,c=ingP(k,1.15)*10;if(pay(c)){S.inv[k]+=10;S.todayNL+=c;}re();break;}
     case 'addmenu':S.menu.push(b.dataset.id);if(!S.price[b.dataset.id])S.price[b.dataset.id]=DI[b.dataset.id].sug;re();break;
     case 'unmenu':S.menu=S.menu.filter(x=>x!==b.dataset.id);re();break;
