@@ -181,7 +181,7 @@ const fOf=(l,e)=>Math.round(l.max+(l.area-l.max)*e/3),colsOf=F=>clamp(Math.ceil(
 const maxF=()=>fOf(L(),S.exp),maxTables=()=>maxF()*(S.fl2?2:1);
 const TCOLS=()=>colsOf(maxF()),TROWS=()=>rowsOf(maxF());
 const RW=()=>rwOf(maxF()),RH=()=>rhOf(maxF()),AY=()=>RH()-.65,SX=()=>RW()-.65;
-const maxStoves=()=>Math.min(Math.floor((RW()-1.8)/1.3),Math.max(L().stv+S.exp,Math.ceil(maxTables()/8)));
+const maxStoves=()=>Math.floor((RW()-1.8)/1.0);
 const rentM=()=>L().rent*Math.pow(1.45,S.exp)*(S.fl2?1.6:1);
 const evMul=k=>S.ev&&S.ev[k]?S.ev[k]:1;
 const staffW=()=>Object.entries(S.staff).reduce((a,[k,v])=>a+v*STAFF[k].sal/30,0);
@@ -350,7 +350,7 @@ function fenceSeg(x,y,horiz){if(horiz)box(x,y,1,.08,10,'#d7b98c','#b08a5a','#9c7
 
 /* ================= KHUNG CẢNH TRONG NHÀ ================= */
 function TPOS(){const F=maxF(),cols=TCOLS(),out=[];for(const fl of S.fl2?[1,2]:[1]){let n=0;for(let r=0;r<TROWS()&&n<F;r++)for(let k=0;k<cols&&n<F;k++,n++)out.push({x:1+k*2.4,y:3.3+r*1.9,fl});}return out;}
-const SPOS=i=>({x:.6+i*1.3,y:.15});
+const SPOS=i=>({x:.6+i*1.0,y:.15});
 function roomFloor(w,h,f){for(let y=0;y<h;y++)for(let x=0;x<w;x++)tile(x,y,f(x,y),1,1,'rgba(0,0,0,.05)');}
 const skyC=()=>{const h=hour();return h<5||h>=19?'#1a237e':h<7?'#ff8a65':h<17?'#81d4fa':'#ffb74d';};
 
@@ -670,7 +670,7 @@ function leaveQueue(c,mad){D.queue=D.queue.filter(x=>x!==c);useIng(c.dish,c.g,1)
 function custLeave(c,ok){c.state='out';const t=c.tb;if(t.cust===c)t.cust=null;if(ok)t.dirty=true;const ax=t.x+2,sx=SX();c.path=t.fl===2?[[ax,t.y+.6],[ax,AY()],[sx,AY()],[sx,5.3],'W1',[sx,5.3],[sx,AY()],[RW()/2,AY()],[RW()/2,RH()+.2]]:[[ax,t.y+.6],[ax,AY()],[RW()/2,AY()],[RW()/2,RH()+.2]];}
 function satisfy(c,skill){let s=68+(skill-DI[c.dish].req)*6-Math.max(0,c.wait-18)*1.3-Math.max(0,c.price/DI[c.dish].sug-1)*40+(S.clean-60)/3+S.decor*4+(S.wood?3:0)+(S.ff>0?3:0);return clamp(s,0,100);}
 function serve(c,skill){c.state='eat';c.et=DI[c.dish].eat||14;c.ost='served';c.skill=skill;say('rest',c.x,c.y,'Cảm ơn!','#fff',1);}
-function dropOrder(c){for(const s of D.stoves){if(s.cook===c){s.cook=null;s.prog=0;}if(s.ready===c)s.ready=null;}if(P.carry===c)P.carry=null;for(const a of D.agents)if(a.carry===c){a.carry=null;a.task=null;}}
+function dropOrder(c){for(const s of D.stoves){if(s.cook===c){s.cook=null;s.prog=0;}if(s.ready===c)s.ready=null;}if(P.carry===c)P.carry=null;for(const a of D.agents){if(a.carry2===c)a.carry2=null;if(a.carry===c){if(a.carry2&&a.carry2.state==="wait"){a.carry=a.carry2;a.carry2=null;agentGo(a,a.carry.tb.x+2,a.carry.tb.y+.6,a.carry.tb.fl);a.task={kind:"serve"};}else{a.carry=null;a.carry2=null;a.task=null;}}}}
 function cleanTable(t){if(t.money){D.rev+=t.money;S.money+=t.money;say('rest',t.x+.8,t.y+.6,'+'+V(t.money),'#9cff57',1.1);t.money=0;}t.dirty=false;}
 function readyIssues(long){const m=[];if(!S.fixed)m.push('Chưa sửa sang mặt bằng'+(long?' (Quản lý → Sửa sang)':''));if(!S.tables)m.push('Chưa có bàn ghế'+(long?' (mua ở tiệm Nội Thất trên phố)':''));if(!S.stoves)m.push('Chưa có bếp'+(long?' (mua ở tiệm Nội Thất)':''));if(!S.menu.length)m.push('Chưa chọn món'+(long?' (Quản lý → Thực đơn)':''));else if(!S.menu.some(id=>canMake(id,1)))m.push('Không đủ nguyên liệu cho món nào'+(long?' (ra chợ, đặt hàng hoặc lấy từ nông trại)':''));return m;}
 const inHours=h=>S.closeH>S.openH?h>=S.openH&&h<S.closeH:false;
@@ -747,8 +747,8 @@ function tick(dt){
     const home=a.quang?[RW()-1.2,2.85]:a.role==='tv'?[.6,2.85]:[RW()/2,2.85];
     if(a.task){
       const k=a.task.kind;
-      if(k==='serve'){const c=a.carry;if(!c||c.state!=='wait'){a.carry=null;a.task=null;continue;}if(follow(a,sp,dt)){serve(c,c.skill);a.carry=null;a.task=null;}continue;}
-      if(k==='stove'){const s=a.task.s;if(!s.ready){s.claim=null;a.task=null;continue;}if(follow(a,sp,dt)){a.carry=s.ready;s.ready.ost='carried';s.ready=null;s.claim=null;const c=a.carry;agentGo(a,c.tb.x+2,c.tb.y+.6,c.tb.fl);a.task={kind:'serve'};}continue;}
+      if(k==='serve'){const c=a.carry;const nx=()=>{const c2=a.carry2;a.carry2=null;if(c2&&c2.state==='wait'){a.carry=c2;agentGo(a,c2.tb.x+2,c2.tb.y+.6,c2.tb.fl);}else{a.carry=null;a.task=null;}};if(!c||c.state!=='wait'){nx();continue;}if(follow(a,sp,dt)){serve(c,c.skill);nx();}continue;}
+      if(k==='stove'){const s=a.task.s;if(!s.ready){s.claim=null;a.task=null;continue;}if(follow(a,sp,dt)){a.carry=s.ready;s.ready.ost='carried';s.ready=null;s.claim=null;{const s2=D.stoves.find(q=>q.ready&&!q.claim&&q.ready.tb!==a.carry.tb);if(s2){a.carry2=s2.ready;s2.ready.ost='carried';s2.ready=null;}}const c=a.carry;agentGo(a,c.tb.x+2,c.tb.y+.6,c.tb.fl);a.task={kind:'serve'};}continue;}
       if(k==='table'){const t=a.task.t;if(!(t.dirty||t.money)||t.cust){t.claim=null;a.task=null;continue;}if(follow(a,sp,dt)){a.t+=dt;if(a.t>(a.role==='tv'?.4:.7)){cleanTable(t);t.claim=null;a.task=null;a.t=0;}}continue;}
       if(k==='home'){if(follow(a,sp,dt))a.task=null;continue;}
     }
@@ -995,7 +995,7 @@ function drawStaff(a){
     {style:'short',hair:a.role==='dc'?'#555':'#2b1a10',shirt:'#fff',apron:1,hat:'chef'};
   const cook=a.role==='pb'||a.role==='dc'||a.role==='qbep';
   chibi(a.x,a.y,{...o,mv:a.mv,walk:a.walk,flip:a.flip,back:cook?true:a.back,s:(o.s||1)*.82});
-  if(a.carry){const[x,y]=iso(a.x,a.y);ctx.fillStyle='#fff';ell(x,y-27,11,4.5);ctx.fill();drawDish(a.carry.dish,x,y-31,.45);}
+  if(a.carry){const[x,y]=iso(a.x,a.y),d2=a.carry2?6:0;ctx.fillStyle='#fff';ell(x-d2,y-27,11,4.5);ctx.fill();drawDish(a.carry.dish,x-d2,y-31,.45);if(a.carry2){ctx.fillStyle='#fff';ell(x+7,y-24,11,4.5);ctx.fill();drawDish(a.carry2.dish,x+7,y-28,.45);}}
 }
 function drawRestWallDeco(side,len,ht){
   const lit=NIGHT>.3?'#3949ab':skyC();
@@ -1269,7 +1269,7 @@ const FAKE={};
 function staticBranch(i){const o=orgOf(S.brs[i].bx),bs=(D.bs||{})[i];
   withBr(i,()=>{const w=o.w,h=o.h,a=OX,b=OY;OX=o.x;OY=o.y;
     roomFloor(w,h,(x,y)=>restFloorC(x,y,1,h-.65));carpetDeco(w,h,h-.65);restBackWalls(w,h);
-    const E=[];for(let k=0;k<Math.min(S.stoves,Math.floor((w-1.8)/1.3));k++){const st={x:.6+k*1.3,y:.15,cook:null,ready:null,prog:0};E.push({k:st.x+1.3,f:()=>{drawStove(st);if(S.staff.pb+S.staff.dc>k)chibi(st.x+.4,1.4,{style:'short',hair:'#2b1a10',shirt:'#fff',apron:1,hat:'chef',back:true,s:.8});}});}
+    const E=[];for(let k=0;k<Math.min(S.stoves,Math.floor((w-1.8)/1.0));k++){const st={x:.6+k*1.0,y:.15,cook:null,ready:null,prog:0};E.push({k:st.x+1.3,f:()=>{drawStove(st);if(S.staff.pb+S.staff.dc>k)chibi(st.x+.4,1.4,{style:'short',hair:'#2b1a10',shirt:'#fff',apron:1,hat:'chef',back:true,s:.8});}});}
     if(S.fixed)E.push({k:2.5+w*.5,f:()=>boxz(0,2,w-1.4,.4,0,18,'#fafafa','#f8bbd0','#f48fb1')});
     const tb=brTables(i).t,open=bs&&bs.open&&S.open,slot=Math.floor(T/8);FAKE[i]=FAKE[i]||{};
     tb.forEach((t,j)=>{const key=j;let f=FAKE[i][key];if(!f||f.slot!==slot){const on=open&&S.menu.length&&((j*7+slot+i)%3!==0);f=FAKE[i][key]={slot,c:on?{state:'eat',g:1+((j+slot)%4),look:randLook(),looks:[randLook(),randLook(),randLook(),randLook()],dish:S.menu[(j+slot)%S.menu.length],wait:0}:null};}
@@ -1542,14 +1542,14 @@ function renderPrep(){
     h+=`<p class="st" style="font-size:12px;color:#8a6a4a">Quán to nhất (mặt tiền, mở rộng hết cỡ, có lầu 2) chứa được 150 bàn. Muốn bán nhiều hơn thì thuê thêm mặt bằng trống ở phía đông khu phố để mở chi nhánh.</p>`;
   }
   if(tab==='menu'){
-    const sk=Math.max(skillLv(S),S.staff.dc?4:S.staff.pb?2:0,S.qRole==='bep'?Math.min(3,1+Math.floor(S.day/10)):0),mx=Math.min(DISH.length,4+S.stoves*2);
-    h+=`<p class="st" style="font-size:13px">Chọn tối đa <b>${mx} món</b> (mỗi bếp thêm 2 món). Khách chỉ gọi được món khi kho còn đủ nguyên liệu. Món khó: tự nấu lên tay nghề (nhân viên bếp được nâng theo nghề của bạn), hoặc thuê phụ bếp (nghề 2), đầu bếp chính (nghề 4). Món nhân viên nấu cũng giúp bạn học thêm chút kinh nghiệm.</p>${invHtml()}`;
+    const sk=Math.max(skillLv(S),S.staff.dc?4:S.staff.pb?2:0,S.qRole==='bep'?Math.min(3,1+Math.floor(S.day/10)):0),mx=Math.min(DISH.length,8+S.stoves*4);
+    h+=`<p class="st" style="font-size:13px">Chọn tối đa <b>${mx} món</b> (mỗi bếp thêm 4 món). Khách chỉ gọi được món khi kho còn đủ nguyên liệu. Món khó: tự nấu lên tay nghề (nhân viên bếp được nâng theo nghề của bạn), hoặc thuê phụ bếp (nghề 2), đầu bếp chính (nghề 4). Món nhân viên nấu cũng giúp bạn học thêm chút kinh nghiệm.</p>${invHtml()}`;
     h+=DISH.map(d=>{const on=S.menu.includes(d.id),pr=S.price[d.id]||d.sug,can=sk>=d.req;return`<div class="card"><div class="row"><img src="${ICON[d.id]}" alt=""><div class="t"><b>${esc(d.name)}${on&&!canMake(d.id,1)?' · <span style="color:#c0392b;display:inline">thiếu nguyên liệu</span>':''}</b><span>${esc(ingTxt(d))} · vốn ${V(d.nl)} · gợi ý ${V(d.sug)} · nghề ${d.req}</span></div>${on?`<button class="sm red" data-a="unmenu" data-id="${d.id}">Bỏ</button>`:`<button class="sm" data-a="addmenu" data-id="${d.id}" ${!can||S.menu.length>=mx?'disabled':''}>${can?(S.menu.length>=mx?'Đủ món':'Thêm'):'Cần nghề '+d.req}</button>`}</div>
     ${on?`<div class="row" style="margin-top:4px"><span class="t" style="font-size:13px;font-weight:700">Lãi ${V(pr-d.nl)}/phần · khách thích ${Math.round(pf(d.id)*100)}%</span><div class="stp"><button data-a="pr" data-id="${d.id}" data-v="-5000" aria-label="Giảm giá">-</button><b>${V(pr)}</b><button data-a="pr" data-id="${d.id}" data-v="5000" aria-label="Tăng giá">+</button></div></div>`:''}</div>`;}).join('');
   }
   if(tab==='staff'){
     h+=`<p class="st" style="font-size:13px">Lương trả mỗi ngày (lương tháng chia 30), kể cả hôm quán nghỉ. Anh Quang làm cùng bạn không lương.</p>`;
-    const lim={pv:Math.max(3,Math.ceil(maxTables()/6)),pb:maxStoves(),dc:maxStoves(),tv:Math.max(1,Math.ceil(maxTables()/30))};
+    const lim={pv:Math.max(4,Math.ceil(maxTables()/3)),pb:maxStoves(),dc:maxStoves(),tv:Math.max(2,Math.ceil(maxTables()/10))};
     h+=Object.entries(STAFF).map(([k,s])=>{const n=S.staff[k],cookFull=(k==='pb'||k==='dc')&&S.staff.pb+S.staff.dc>=S.stoves;return`<div class="card row"><img src="${STICON[k]}" alt=""><div class="t"><b>${s.n} · đang có ${n}</b><span>${s.d} · ${V(s.sal)}/tháng${cookFull&&n<lim[k]?' · cần thêm bếp':''}</span></div><div style="display:flex;flex-direction:column;gap:4px"><button class="sm" data-a="hire" data-k="${k}" ${n>=lim[k]||cookFull?'disabled':''}>Thuê</button>${n?`<button class="sm red" data-a="fire" data-k="${k}">Cho nghỉ</button>`:''}</div></div>`;}).join('');
   }
   if(tab==='fin'){
