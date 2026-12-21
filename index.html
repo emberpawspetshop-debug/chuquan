@@ -176,7 +176,7 @@ function fresh(){return{name:'Lan',shop:'Nhà Hàng Lan Quang',look:{st:'long',h
   deco:{},zoom:1.25,theme:'auto',task:0,fl2:false,brs:[null],cur:0,bx:'rest',farm:{plots:Array.from({length:4},()=>({st:0,t:0})),np:4,chick:2,cfed:0,eggs:0,eggT:0,pigs:[]},st:{harv:0,pig:0},P:null,pendRep:null};}
 let S=fresh(),screen='intro';
 try{const s=JSON.parse(localStorage.getItem('doichuquan3')||'null');if(s&&s.loc>=0&&!s.dead){S=Object.assign(fresh(),s);S.deco=S.deco||{};for(const k of Object.keys(ING))S.inv[k]=S.inv[k]||0;if(!S.brs||!S.brs.length){S.brs=[null];S.cur=0;S.bx='rest';}if(S.exp>3)S.exp=3;}}catch(e){}
-function save(){try{if(typeof D!=='undefined'&&D&&D.lost)S.dst={day:S.day,rev:D.rev,served:D.served,lost:D.lost,sat:D.sat,cooked:D.cooked,opened:D.opened,bs:D.bs||null};localStorage.setItem('doichuquan3',JSON.stringify(S))}catch(e){}}
+function save(){try{if(typeof D!=='undefined'&&D&&D.lost)S.dst={day:S.day,rev:D.rev,served:D.served,lost:D.lost,sat:D.sat,cooked:D.cooked,opened:D.opened,bs:D.bs||null,pf:D.pf||null};localStorage.setItem('doichuquan3',JSON.stringify(S))}catch(e){}}
 const L=()=>LOCS[S.loc];
 const fOf=(l,e)=>Math.round(l.max+(l.area-l.max)*e/3),colsOf=F=>clamp(Math.ceil(Math.sqrt(F*1.1)),3,11),rowsOf=F=>Math.max(3,Math.ceil(F/colsOf(F))),rwOf=F=>Math.max(9,colsOf(F)*2.4+3.2),TYOf=F=>F>80?1.6:1.9,rhOf=F=>3.3+rowsOf(F)*TYOf(F)+.6,FF=(l,e,w)=>Math.min(120,fOf(l,e)*(w?2:1));
 const maxF=()=>FF(L(),S.exp,S.fl2),maxTables=()=>maxF();
@@ -701,7 +701,7 @@ function switchLive(i){
 /* ================= VÒNG MÔ PHỎNG ================= */
 const COOKS=()=>D.stoves.map(s=>({s,x:s.x+.4,y:1.4}));
 const passPt=s=>({x:s.x+.4,y:2.2});
-function agentGo(a,tx,ty,fl=1){const sx=SX();a.path=(a.fl||1)===fl?[[a.x,2.85],[tx,2.85],[tx,ty]]:[[a.x,2.85],[sx,2.85],[sx,3.05],'W'+fl,[sx,3.05],[sx,2.85],[tx,2.85],[tx,ty]];}
+function agentGo(a,tx,ty,fl=1){const sx=SX();a.path=(a.fl||1)===fl?(Math.abs(a.x-tx)<.35&&a.y>3?[[tx,ty]]:[[a.x,2.85],[tx,2.85],[tx,ty]]):[[a.x,2.85],[sx,2.85],[sx,3.05],'W'+fl,[sx,3.05],[sx,2.85],[tx,2.85],[tx,ty]];}
 function tick(dt){
   T+=dt;
   if(sleeping){S.clock+=sleeping.rate*dt;
@@ -724,7 +724,7 @@ function tick(dt){
   if(D.queue.length){const free=D.tables.filter(t=>!t.cust&&!t.dirty);while(free.length&&D.queue.length)seat(D.queue.shift(),free.shift());D.queue.forEach((c,i)=>c.qx=qPos(i));}
   for(const c of D.cust){
     if(c.state==='in'){if(follow(c,1.7,dt)){c.state='wait';c.ost='queue';c.wait=0;}}
-    else if(c.state==='wait'){c.wait+=dt;if(c.wait>70){c.mad=true;D.lost.wait++;D.sat+=5;S.rep=clamp(S.rep-.05,0,5);say('rest',c.x,c.y,'Chờ lâu quá!','#ff6b5a');if(c.ost==='queue'||c.ost==='cooking')useIng(c.dish,c.g,1);dropOrder(c);custLeave(c,false);}}
+    else if(c.state==='wait'){c.wait+=dt;if(c.wait>70){c.mad=true;D.lost.wait++;if(D.pvCov&&D.cOf){const col=D.cOf(c.tb);if(D.pvCov.has(col)){D.pf=D.pf||{};D.pf[col]=(D.pf[col]||0)+1;say('rest',c.tb.x+.8,c.tb.y-.4,'Trừ lương PV dãy '+(col+1)+' -30k','#ffd23a',1.4);}}D.sat+=5;S.rep=clamp(S.rep-.05,0,5);say('rest',c.x,c.y,'Chờ lâu quá!','#ff6b5a');if(c.ost==='queue'||c.ost==='cooking')useIng(c.dish,c.g,1);dropOrder(c);custLeave(c,false);}}
     else if(c.state==='eat'){c.et-=dt;if(c.et<=0){const bill=c.g*c.price;c.tb.money+=bill;const sv=satisfy(c,c.skill);D.sat+=sv;D.served++;S.rep=clamp(S.rep+(sv-62)/700,0,5);S.clean=clamp(S.clean-.35*c.g*(S.wood?.85:1),0,100);say('rest',c.x,c.y,sv>=75?'Ngon lắm!':sv>=50?'Tạm được':'Chán quá',sv>=75?'#a5ff7a':sv>=50?'#fff':'#ffb3a7',1.3);custLeave(c,true);}}
     else if(c.state==='out'){if(follow(c,1.8,dt)){c.gone=1;{const d=LD(),np={x:d.x,y:d.y+.15,look:c.look,looks:c.looks,g:c.g,walk:0,sc:'town',mad:c.mad};np.path=leaveTo({x:d.x,y:d.y+.5});D.peds.push(np);}}}
   }
@@ -738,7 +738,7 @@ function tick(dt){
     if(!s.ready&&s.shelf&&s.shelf.length)s.ready=s.shelf.shift();
     if(!s.cook&&(!s.ready||(s.shelf||[]).length<(window.SHELF??2))){const sx=s.x+.4,sc=c=>Math.abs(c.tb.x+.75-sx)-(c.wait||0)/8;const lim=s.ready?2.4:3.6,c=D.cust.filter(c=>c.ost==='queue'&&DI[c.dish].req<=sk&&(Math.abs(c.tb.x+.75-sx)<=lim||(!s.ready&&c.wait>18))).sort((a,b)=>sc(a)-sc(b))[0];if(c){s.cook=c;c.ost='cooking';s.prog=0;s.sk=sk;}}
     if(s.cook){const d=DI[s.cook.dish];let sp=indM()*(1+.12*(sk-1));if(ag&&ag.quang)sp*=qSpeed();const ct=d.cook*(1+.3*(s.cook.g-1))/sp;s.prog+=dt/ct;if(!ag)S.energy=clamp(S.energy-dt*.01,0,100);
-      if(s.prog>=1){const r=s.cook;r.ost='ready';r.skill=s.sk;if(s.ready)(s.shelf=s.shelf||[]).push(r);else s.ready=r;s.cook=null;s.prog=0;D.cooked+=s.ready.g;S.xp+=ag?.3:1;}}
+      if(s.prog>=1){const r=s.cook;r.ost='ready';r.rt=T;r.skill=s.sk;if(s.ready)(s.shelf=s.shelf||[]).push(r);else s.ready=r;s.cook=null;s.prog=0;D.cooked+=s.ready.g;S.xp+=ag?.3:1;}}
   }
   if(inR){
     if(!P.carry&&pf1)for(const s of D.stoves){const pp=passPt(s);if(s.ready&&!s.claim&&!(D.pvCov&&D.pvCov.has(D.cOf(s.ready.tb)))&&(dist(P.x,P.y,pp.x,pp.y+.65)<.75||dist(P.x,P.y,s.x+.4,1.4)<.8)){P.carry=s.ready;s.ready=null;P.carry.ost='carried';break;}}
@@ -763,7 +763,9 @@ function tick(dt){
       if(k==='table'){const t=a.task.t;if(!(t.dirty||t.money)||t.cust){t.claim=null;a.task=null;continue;}if(follow(a,sp,dt)){a.t+=dt;if(a.t>(a.role==='tv'?.4:.7)){cleanTable(t);t.claim=null;a.task=null;a.t=0;a.idle=4;}}continue;}
       if(k==='home'){if(follow(a,sp,dt))a.task=null;continue;}
     }
-    if(a.role==='pv'){let s=D.stoves.find(s=>s.ready&&!s.claim&&inZ(a,s.ready.tb));if(!s&&!a.zone)s=null;if(s){s.claim=a;const pp=passPt(s);agentGo(a,pp.x,2.85,1);a.task={kind:'stove',s};continue;}}
+    if(a.role==='pv'){let s=D.stoves.find(s=>s.ready&&!s.claim&&inZ(a,s.ready.tb));
+      if(s){let cnt=0,soon=false,old=0;for(const q of D.stoves){for(const it of[q.ready,...(q.shelf||[])])if(it&&inZ(a,it.tb)){cnt++;old=Math.max(old,T-(it.rt||0));}if(q.cook&&inZ(a,q.cook.tb)&&q.prog>.55)soon=true;}
+        if(cnt<3&&soon&&old<4&&!D.stoves.some(q=>q.ready&&q.ready.wait>40)){s=null;}}if(s){s.claim=a;const pp=passPt(s);agentGo(a,pp.x,2.85,1);a.task={kind:'stove',s};continue;}}
     let t=null,bd=1e9;for(const q of D.tables)if((q.dirty||q.money)&&!q.cust&&!q.claim&&inZ(a,q)){const dd=Math.abs(q.y-a.y)+Math.abs(q.x-a.x)*.3;if(dd<bd){bd=dd;t=q;}}if(t){t.claim=a;agentGo(a,ax||t.x+2,t.y+.6,t.fl);a.task={kind:'table',t};a.t=0;continue;}
     if(a.idle>0){a.idle-=dt;continue;}
     if(dist(a.x,a.y,home[0],home[1])>.2||(a.fl||1)!==1){agentGo(a,home[0],home[1],1);a.task={kind:'home'};}
@@ -900,12 +902,13 @@ function endOfDay(awake){
   if(S.talk<S.day-1)S.happy=clamp(S.happy-4,0,100);
   if(opened)S.happy=clamp(S.happy-2,0,100);
   if(opened){S.clean=clamp(S.clean+30,0,100);}
-  const cost=wages+util+interest+rent+fine+home+LIVE;
+  const pfN=Object.values(D.pf||{}).reduce((a,b)=>a+b,0),pen=Math.min(pfN*3e4,S.staff.pv*STAFF.pv.sal/30),pfTxt=Object.entries(D.pf||{}).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`dãy ${+c+1}: ${n}`).join(', ');
+  const cost=wages-pen+util+interest+rent+fine+home+LIVE;
   S.money+=brInc-cost;
   const profit=D.rev+bRev-S.todayNL-cost+brInc;
   const rkB=rankI();S.bestProfit=Math.max(S.bestProfit,profit);S.tot.rev+=D.rev+bRev;S.tot.cust+=D.served+bServ;S.tot.dish=(S.tot.dish||0)+D.cooked;if(opened)S.st.days=(S.st.days||0)+1;const rkA=rankI();
   const lostN=D.lost.full+D.lost.wait+D.lost.price+D.lost.out;
-  S.last=`<span>Doanh thu ${nBr()>1?brName(S.cur).toLowerCase():'nhà hàng'}</span><b>${V(D.rev)}</b>${brLines}${brInc?`<span>Lãi chi nhánh</span><b>+${V(brInc)}</b>`:''}<span>Nguyên liệu, giống, thức ăn</span><b>-${V(S.todayNL)}</b><span>Lương nhân viên${S.br.pho||S.br.cafe?' + quản lý':''}</span><b>-${V(wages)}</b><span>Điện, nước, gas</span><b>-${V(util)}</b>${interest?`<span>Lãi vay</span><b>-${V(interest)}</b>`:''}${rent?`<span>Tiền thuê ${nBr()>1?'các quán':'quán'} (tuần)</span><b>-${V(rent)}</b>`:''}${home?`<span>Tiền thuê nhà ở</span><b>-${V(home)}</b>`:''}<span>Chi tiêu gia đình</span><b>-${V(LIVE)}</b>${fine?`<span>Tiền phạt</span><b>-${V(fine)}</b>`:''}<span><b>Lãi / lỗ</b></span><b style="color:${profit>=0?'#2f6a1a':'#c0392b'}">${V(profit)}</b>`;
+  S.last=`<span>Doanh thu ${nBr()>1?brName(S.cur).toLowerCase():'nhà hàng'}</span><b>${V(D.rev)}</b>${brLines}${brInc?`<span>Lãi chi nhánh</span><b>+${V(brInc)}</b>`:''}<span>Nguyên liệu, giống, thức ăn</span><b>-${V(S.todayNL)}</b><span>Lương nhân viên${S.br.pho||S.br.cafe?' + quản lý':''}</span><b>-${V(wages)}</b>${pen?`<span>Trừ lương PV để khách chờ lâu (${pfTxt})</span><b>+${V(pen)}</b>`:''}<span>Điện, nước, gas</span><b>-${V(util)}</b>${interest?`<span>Lãi vay</span><b>-${V(interest)}</b>`:''}${rent?`<span>Tiền thuê ${nBr()>1?'các quán':'quán'} (tuần)</span><b>-${V(rent)}</b>`:''}${home?`<span>Tiền thuê nhà ở</span><b>-${V(home)}</b>`:''}<span>Chi tiêu gia đình</span><b>-${V(LIVE)}</b>${fine?`<span>Tiền phạt</span><b>-${V(fine)}</b>`:''}<span><b>Lãi / lỗ</b></span><b style="color:${profit>=0?'#2f6a1a':'#c0392b'}">${V(profit)}</b>`;
   S.mf=Math.max(0,S.mf-1);S.mb=Math.max(0,S.mb-1);S.ff=Math.max(0,S.ff-1);
   let dead=false;if(S.money<0){S.neg++;if(S.neg>=2||S.money<-1.5e7)dead=true;}else S.neg=0;
   let built='';if(S.land===2&&S.day+1-S.buildStart>=BUILD_DAYS){S.land=3;S.happy=clamp(S.happy+30,0,100);built='<div class="ok">Nhà mới đã xây xong! Hai vợ chồng dọn về nhà mới, không phải thuê nhà nữa.</div>';}
@@ -1746,7 +1749,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if
 addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=0;});
 addEventListener('visibilitychange',()=>{if(document.hidden&&S.loc>=0&&P)saveP();});
 /* khởi động */
-if(S.loc>=0&&!S.dead){if(P)P.fl=1;if(S.stoves>maxStoves()){const k=S.stoves-maxStoves();S.stoves=maxStoves();S.money+=k*1.5e6;let ex=S.staff.pb+S.staff.dc-S.stoves;const cut=Math.min(ex>0?ex:0,S.staff.pb);S.staff.pb-=cut;ex-=cut;if(ex>0)S.staff.dc=Math.max(0,S.staff.dc-ex);setTimeout(()=>toast(`Mỗi dãy 1 bếp: trả lại ${k} bếp dư, hoàn ${V(k*1.5e6)}`,'#ffd23a'),2500);}if(S.tables>maxTables()){const k=S.tables-maxTables();S.money+=k*(S.wood?1.8e6:7e5);S.tables=maxTables();setTimeout(()=>toast(`Quán nới rộng 1 tầng: trả lại ${k} bàn dư, hoàn ${V(k*(S.wood?1.8e6:7e5))}`,'#ffd23a'),1500);}newDay();{const t=S.dst;if(t&&t.day===S.day){D.rev=t.rev||0;D.served=t.served||0;D.lost=Object.assign(D.lost,t.lost||{});D.sat=t.sat||0;D.cooked=t.cooked||0;D.opened=!!t.opened;if(t.bs)D.bs=t.bs;}}P={x:5,y:11,scene:'town',fl:1,walk:0,mv:false,carry:null,clean:0};if(S.P){P.x=S.P.x;P.y=S.P.y;P.scene=S.P.scene||'town';P.fl=S.P.fl||1;}S.open=false;screen='play';show(null);}
+if(S.loc>=0&&!S.dead){if(P)P.fl=1;if(S.stoves>maxStoves()){const k=S.stoves-maxStoves();S.stoves=maxStoves();S.money+=k*1.5e6;let ex=S.staff.pb+S.staff.dc-S.stoves;const cut=Math.min(ex>0?ex:0,S.staff.pb);S.staff.pb-=cut;ex-=cut;if(ex>0)S.staff.dc=Math.max(0,S.staff.dc-ex);setTimeout(()=>toast(`Mỗi dãy 1 bếp: trả lại ${k} bếp dư, hoàn ${V(k*1.5e6)}`,'#ffd23a'),2500);}if(S.tables>maxTables()){const k=S.tables-maxTables();S.money+=k*(S.wood?1.8e6:7e5);S.tables=maxTables();setTimeout(()=>toast(`Quán nới rộng 1 tầng: trả lại ${k} bàn dư, hoàn ${V(k*(S.wood?1.8e6:7e5))}`,'#ffd23a'),1500);}newDay();{const t=S.dst;if(t&&t.day===S.day){D.rev=t.rev||0;D.served=t.served||0;D.lost=Object.assign(D.lost,t.lost||{});D.sat=t.sat||0;D.cooked=t.cooked||0;D.opened=!!t.opened;if(t.bs)D.bs=t.bs;if(t.pf)D.pf=t.pf;}}P={x:5,y:11,scene:'town',fl:1,walk:0,mv:false,carry:null,clean:0};if(S.P){P.x=S.P.x;P.y=S.P.y;P.scene=S.P.scene||'town';P.fl=S.P.fl||1;}S.open=false;screen='play';show(null);}
 else renderIntro();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
