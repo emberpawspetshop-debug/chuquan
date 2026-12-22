@@ -128,7 +128,7 @@ const DISH=[
  ['buffet','Buffet lẩu nướng',{bo:1,heo:1,hs:1,ga:1,rau:1},30e3,199e3,12,4,.6,'e',32]
 ].map(([id,name,ing,ex,sug,cook,req,pop,tag,eat])=>({id,name,ing,ex,sug,cook,req,pop,tag,eat:eat||14,nl:ex+Object.entries(ing).reduce((a,[k,q])=>a+ING[k].p*q,0)}));
 const IND=[['Bếp gas thường',1],['Bếp công nghiệp',1.35],['Bếp Âu cao cấp',1.7],['Bếp từ thông minh',2.1],['Bếp robot tự động',2.6],['Bếp siêu tốc AI',3.2],['Bếp plasma',4],['Bếp lượng tử',5],['Bếp thần tốc 5 sao',6.5]],indLv=()=>S.ind===true?1:(S.ind||0),indM=()=>IND[indLv()][1];
-const CAP={heo:24,bo:24,ao:20,ga:60},YLD={heo:80,bo:115,ca:120,hs:185},MAT={heo:3,bo:5,ca:4,hs:6},aoM=p=>p.t==='ca'?MAT.ca:MAT.hs;
+const CAP={heo:100,bo:100,ao:80,ga:240},YLD={heo:80,bo:115,ca:120,hs:185},MAT={heo:3,bo:5,ca:4,hs:6},aoM=p=>p.t==='ca'?MAT.ca:MAT.hs;
 const DI=Object.fromEntries(DISH.map(d=>[d.id,d]));
 const LOCS=[
  {name:'Hẻm 42 Lê Lợi',desc:'Hẻm nhỏ trong khu dân cư. Khách là người lao động, rất kỹ giá. Tối đông hơn.',rent:4e6,dep:2,fix:5e6,max:4,area:12,stv:2,tr:.75,sens:2.2,cur:'toi',grp:[.4,.35,.18,.07]},
@@ -622,7 +622,7 @@ function newDay(){
   D={cust:[],queue:[],peds:[],veh:[],fx:[],rev:0,served:0,lost:{full:0,wait:0,price:0,out:0},sat:0,cooked:0,spawnT:2,pedT:0,opened:false,tables:[],stoves:[],agents:[],Q:null,panel:null,warnT:0,eaters:[]};
   for(let i=0;i<22;i++){const v=mkVeh();if(v.ax==='h')v.x=rnd(0,TOWN.w);else v.y=rnd(0,TOWN.h);D.veh.push(v);}
   for(let i=0;i<40;i++){const p=mkPed();D.peds.push(p);}
-  D.chick=[];for(let i=0;i<S.farm.chick;i++)D.chick.push({x:rnd(CHK.x0,CHK.x1),y:rnd(CHK.y0,CHK.y1),tx:0,ty:0,t:0});
+  D.chick=[];for(let i=0;i<Math.min(60,S.farm.chick);i++)D.chick.push({x:rnd(CHK.x0,CHK.x1),y:rnd(CHK.y0,CHK.y1),tx:0,ty:0,t:0});
   S.farm.cows=S.farm.cows||[];D.cows=S.farm.cows.map(()=>({x:rnd(PENB.x+.6,PENB.x+3),y:rnd(PENB.y+.6,PENB.y+3),t:0}));
   D.pigs=S.farm.pigs.map(()=>({x:rnd(PEN.x+.4,PEN.x+2.6),y:rnd(PEN.y+.4,PEN.y+2.6),t:0}));
   for(const sc of['pho','cafe'])for(let i=0;i<3;i++)D.eaters.push({sc,x:1.6+i*1.7,y:4,look:randLook()});
@@ -808,7 +808,7 @@ function farmMsg(t,c='#9cff57'){say('town',P.x,P.y,t,c,1.3);}
 function plotAct(){
   const P_=S.farm.plots.slice(0,S.farm.np),by=k=>P_.filter(p=>p.st===k);
   const ripe=by(3),dry=by(1),empty=by(0),grow=by(2);
-  if(ripe.length)return{l:`Thu hoạch hết ${ripe.length} luống (+${ripe.length*24} rau)`,f:()=>{ripe.forEach(p=>{p.st=0;p.t=0;});S.inv.rau+=ripe.length*24;S.st.harv=(S.st.harv||0)+ripe.length;S.energy=clamp(S.energy-1-ripe.length*.3,0,100);farmMsg(`+${ripe.length*24} rau tươi`);}};
+  if(ripe.length)return{l:`Thu hoạch hết ${ripe.length} luống (+${ripe.length*96} rau)`,f:()=>{ripe.forEach(p=>{p.st=0;p.t=0;});S.inv.rau+=ripe.length*24;S.st.harv=(S.st.harv||0)+ripe.length;S.energy=clamp(S.energy-1-ripe.length*.3,0,100);farmMsg(`+${ripe.length*24} rau tươi`);}};
   if(dry.length)return{l:`Tưới nước hết ${dry.length} luống`,f:()=>{dry.forEach(p=>{p.st=2;p.t=0;});S.energy=clamp(S.energy-1,0,100);farmMsg('Tưới xong, 2 tiếng nữa rau lớn','#81d4fa');}};
   if(empty.length){const c=empty.length*4e3;return{l:`Gieo hạt hết ${empty.length} luống (${V(c)})`,dis:S.money<c,f:()=>{S.money-=c;S.todayNL+=c;empty.forEach(p=>p.st=1);S.st.sow=(S.st.sow||0)+1;S.energy=clamp(S.energy-1,0,100);farmMsg('Đã gieo hạt, nhớ tưới nước nhé');}};}
   const m=grow.length?Math.max(...grow.map(p=>p.t)):0;return{l:`Rau đang lớn ${Math.round(m/120*100)}%`,dis:1};
@@ -1625,6 +1625,7 @@ function renderPanel(kind){
     row('Cho gà ăn',F.cfed===S.day?'Hôm nay đã cho ăn: cứ 2,5 tiếng mỗi con đẻ 1 quả':`${V(2e3*F.chick)} cám. Gà no mới đẻ trứng (mỗi con ~9 quả/ngày)`,btn('cfeed',F.cfed===S.day?'Đã cho ăn':V(2e3*F.chick),F.cfed===S.day||!F.chick||S.money<2e3*F.chick))+
     row(`Nhặt trứng (${F.eggs} quả)`,'Trứng vào kho nhà hàng',btn('eggs','Nhặt',!F.eggs))+
     row('Mua thêm gà giống',`${F.chick}/${CAP.ga} con · gà được ăn no tự ấp nở thêm gà con mỗi đêm`,btn('cbuy','60k',F.chick>=CAP.ga||S.money<6e4))+
+    row('Mua thêm 20 gà giống','1,2tr',btn('cbuy20','Mua 20',F.chick>CAP.ga-20||S.money<12e5))+
     row('Làm thịt 1 con gà','+6 phần thịt gà vào kho',btn('ckill','Làm thịt',F.chick<1));}
   if(kind==='pen'){const ready=F.pigs.filter(p=>p.age>=MAT.heo).length;h=`<div class="row"><h3 class="t">Chuồng heo · ${F.pigs.length} con</h3>${close}</div>`+
     `<p class="st" style="font-size:12px;color:#8a6a4a">${F.pigs.length?F.pigs.map((p,i)=>`Heo ${i+1}: ${p.age>=MAT.heo?'xuất được':(p.bred?'đã đẻ, ':'')+p.age+'/'+MAT.heo+' ngày'}`).join(' · '):'Chưa có heo. Mua heo con về nuôi, cho ăn mỗi ngày, 3 ngày biết đẻ, 4 ngày xuất chuồng.'}</p>`+
@@ -1636,7 +1637,7 @@ function renderPanel(kind){
     row('Thuê làm chi nhánh mới',`Cần ngay ${V(need)}`,btn('rentbr',V(need),S.money<need,`data-k="${k}"`));}
   if(kind==='go'){h=`<div class="row"><h3 class="t">Đi nhanh tới</h3>${close}</div><p class="st" style="font-size:12px;color:#8a6a4a">Đi bộ: nhân vật tự tìm đường. Xe ôm: tới ngay, 15k và mất 10 phút trong game.</p>`+((hour()>=19||hour()<4)?`<div class="row" style="margin-top:4px"><div class="t"><b>🌙 Về nhà tắt đèn đi ngủ</b></div><button class="sm" data-a="gosleep">Đi ngủ</button></div>`:'')+DEST().map((d,i)=>`<div class="row" style="margin-top:4px"><div class="t"><b>${esc(d[0])}</b></div><button class="sm gray" data-a="gowalk" data-i="${i}">Đi bộ</button><button class="sm" data-a="gotaxi" data-i="${i}" ${S.money<15e3?'disabled':''}>Xe ôm</button></div>`).join('');}
   if(kind==='tasks'){const k=S.task||0,i0=Math.max(0,k-3),LST=Array.from({length:Math.min(NT,k+18)-i0},(_,j)=>getTask(i0+j));h=`<div class="row"><h3 class="t">Nhiệm vụ: xong ${k}/${NT}</h3>${close}</div>`+LST.map((t,jj)=>{const i=i0+jj;return `<div class="row" style="margin-top:3px;opacity:${i>k+3?.5:1}"><div class="t"><b style="${i<k?'color:#2f6a1a':i===k?'color:#c0392b':''}">${i<k?'✓ ':(i+1)+'. '}${esc(t[0])}</b></div><span style="font-weight:800;font-size:13px;color:#8a5a00">+${V(t[1])}</span></div>`;}).join('');}
-  if(kind==='garden'){const np=F.np,left=24-np,a=plotAct();h=`<div class="row"><h3 class="t">Vườn rau · ${np}/24 luống</h3>${close}</div><p class="st" style="font-size:12px;color:#8a6a4a">Mỗi luống thu 24 rau, rau lớn sau 2 tiếng. Chạm vào vườn là mở bảng này, không cần đi tới.</p>`+
+  if(kind==='garden'){const np=F.np,left=24-np,a=plotAct();h=`<div class="row"><h3 class="t">Vườn rau · ${np}/24 luống</h3>${close}</div><p class="st" style="font-size:12px;color:#8a6a4a">Mỗi luống thu 96 rau, rau lớn sau 2 tiếng. Chạm vào vườn là mở bảng này, không cần đi tới.</p>`+
     row('Làm vườn',a.l,btn('gact',a.dis?'Chờ':'Làm',!!a.dis))+
     row('Mở thêm 1 luống',left?'200k / luống':'Đã đủ 24 luống',btn('gopen1','200k',!left||S.money<2e5))+
     (left>1?row(`Mở hết ${left} luống còn lại`,V(2e5*left),btn('gopenall',V(2e5*left),S.money<2e5*left)):'');}
@@ -1692,8 +1693,9 @@ app.addEventListener('click',e=>{
     case 'buybr':{const k=b.dataset.k;if(pay(BR[k].cost)){S.br[k]=true;toast(`${BR[k].n} giờ là chi nhánh của bạn!`,'#9cff57');}re();break;}
     case 'cfeed':if(pay(2e3*F.chick)){F.cfed=S.day;S.st.feed=(S.st.feed||0)+1;S.todayNL+=2e3*F.chick;fx('Gà ăn no rồi');}re();break;
     case 'eggs':S.inv.trung+=F.eggs;S.st.eggs=(S.st.eggs||0)+F.eggs;fx('+'+F.eggs+' trứng');F.eggs=0;re();break;
-    case 'cbuy':if(pay(6e4)){F.chick++;D.chick.push({x:COOPZ.x,y:COOPZ.y,t:0});}re();break;
-    case 'ckill':F.chick--;D.chick.pop();S.inv.ga+=6;fx('+6 thịt gà');re();break;
+    case 'cbuy':if(pay(6e4)){F.chick++;if(D.chick.length<60)D.chick.push({x:COOPZ.x,y:COOPZ.y,t:0});}re();break;
+    case 'cbuy20':if(F.chick<=CAP.ga-20&&pay(12e5)){F.chick+=20;while(D.chick.length<Math.min(60,F.chick))D.chick.push({x:COOPZ.x,y:COOPZ.y,t:0});}re();break;
+    case 'ckill':F.chick--;if(D.chick.length>F.chick)D.chick.pop();S.inv.ga+=6;fx('+6 thịt gà');re();break;
     case 'pfeed':{const n=F.pigs.filter(p=>p.fed!==S.day).length;if(pay(15e3*n)){S.todayNL+=15e3*n;S.st.pfeed=(S.st.pfeed||0)+1;F.pigs.forEach(p=>p.fed=S.day);fx('Heo ăn ngon lành');}re();break;}
     case 'pbuy':if(pay(1e5)){F.pigs.push({age:0,fed:0});D.pigs.push({x:PEN.x+1.5,y:PEN.y+1.5,t:0});S.st.pigb=(S.st.pigb||0)+1;}re();break;
     case 'pkill':{let n=0;for(let i=F.pigs.length-1;i>=0;i--)if(F.pigs[i].age>=MAT.heo){F.pigs.splice(i,1);D.pigs.splice(i,1);n++;}if(n){S.inv.heo+=YLD.heo*n;S.st.pig+=n;fx('+'+YLD.heo*n+' thịt heo');}re();break;}
