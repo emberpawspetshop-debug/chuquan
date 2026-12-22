@@ -128,6 +128,7 @@ const DISH=[
  ['buffet','Buffet lẩu nướng',{bo:1,heo:1,hs:1,ga:1,rau:1},30e3,199e3,12,4,.6,'e',32]
 ].map(([id,name,ing,ex,sug,cook,req,pop,tag,eat])=>({id,name,ing,ex,sug,cook,req,pop,tag,eat:eat||14,nl:ex+Object.entries(ing).reduce((a,[k,q])=>a+ING[k].p*q,0)}));
 const IND=[['Bếp gas thường',1],['Bếp công nghiệp',1.35],['Bếp Âu cao cấp',1.7],['Bếp từ thông minh',2.1],['Bếp robot tự động',2.6],['Bếp siêu tốc AI',3.2],['Bếp plasma',4],['Bếp lượng tử',5],['Bếp thần tốc 5 sao',6.5]],indLv=()=>S.ind===true?1:(S.ind||0),indM=()=>IND[indLv()][1];
+const grpAge=(arr,m,unit,lbl='Xuất được')=>{const c={};for(const p of arr){const k=p.age>=m?lbl:p.age+'/'+m+' ngày';c[k]=(c[k]||0)+1;}return Object.entries(c).sort((x,y)=>(y[0]===lbl)-(x[0]===lbl)||parseInt(y[0])-parseInt(x[0])).map(([k,n])=>`${k}: <b>${n}</b> ${unit}`).join(' · ');};
 const CAP={heo:100,bo:100,ao:80,ga:240},YLD={heo:80,bo:115,ca:120,hs:185},MAT={heo:3,bo:5,ca:4,hs:6},aoM=p=>p.t==='ca'?MAT.ca:MAT.hs;
 const DI=Object.fromEntries(DISH.map(d=>[d.id,d]));
 const LOCS=[
@@ -1628,7 +1629,7 @@ function renderPanel(kind){
     row('Mua thêm 20 gà giống','1,2tr',btn('cbuy20','Mua 20',F.chick>CAP.ga-20||S.money<12e5))+
     row('Làm thịt 1 con gà','+6 phần thịt gà vào kho',btn('ckill','Làm thịt',F.chick<1));}
   if(kind==='pen'){const ready=F.pigs.filter(p=>p.age>=MAT.heo).length;h=`<div class="row"><h3 class="t">Chuồng heo · ${F.pigs.length} con</h3>${close}</div>`+
-    `<p class="st" style="font-size:12px;color:#8a6a4a">${F.pigs.length?F.pigs.map((p,i)=>`Heo ${i+1}: ${p.age>=MAT.heo?'xuất được':(p.bred?'đã đẻ, ':'')+p.age+'/'+MAT.heo+' ngày'}`).join(' · '):'Chưa có heo. Mua heo con về nuôi, cho ăn mỗi ngày, 3 ngày biết đẻ, 4 ngày xuất chuồng.'}</p>`+
+    `<p class="st" style="font-size:12px;color:#8a6a4a">${F.pigs.length?grpAge(F.pigs,MAT.heo,'con'):'Chưa có heo. Mua heo con về nuôi, cho ăn mỗi ngày, 2 ngày biết đẻ, 3 ngày xuất chuồng.'}</p>`+
     row('Cho heo ăn',F.pigs.every(p=>p.fed===S.day)?'Hôm nay đã cho ăn':`${V(15e3*F.pigs.filter(p=>p.fed!==S.day).length)} cám. Ngày nào cho ăn thì heo lớn thêm`,btn('pfeed',F.pigs.length&&F.pigs.every(p=>p.fed===S.day)?'Đã cho ăn':V(15e3*F.pigs.filter(p=>p.fed!==S.day).length),!F.pigs.length||F.pigs.every(p=>p.fed===S.day)||S.money<15e3*F.pigs.filter(p=>p.fed!==S.day).length))+
     row('Mua heo con',`${F.pigs.length}/${CAP.heo} con · nuôi 2 ngày thì cứ 2 con đẻ 1 heo con, 3 ngày xuất chuồng`,btn('pbuy','100k',F.pigs.length>=CAP.heo||S.money<1e5))+row('Mua đầy chuồng',`${CAP.heo-F.pigs.length} con · ${V(1e5*(CAP.heo-F.pigs.length))}`,btn('pbuyall','Mua',F.pigs.length>=CAP.heo||S.money<1e5*(CAP.heo-F.pigs.length)))+
     row(`Xuất 1 heo lớn (còn ${ready} con lớn)`,`+${YLD.heo} phần thịt heo`,btn('pkill1','Xuất 1 con',!ready))+row('Xuất hết heo lớn',`+${YLD.heo*ready} phần thịt heo`,btn('pkill','Xuất hết',!ready));}
@@ -1642,12 +1643,12 @@ function renderPanel(kind){
     row('Mở thêm 1 luống',left?'200k / luống':'Đã đủ 24 luống',btn('gopen1','200k',!left||S.money<2e5))+
     (left>1?row(`Mở hết ${left} luống còn lại`,V(2e5*left),btn('gopenall',V(2e5*left),S.money<2e5*left)):'');}
   if(kind==='cow'){const C=F.cows||(F.cows=[]),ready=C.filter(p=>p.age>=MAT.bo).length,hungry=C.filter(p=>p.fed!==S.day).length;h=`<div class="row"><h3 class="t">Chuồng bò · ${C.length} con</h3>${close}</div>`+
-    `<p class="st" style="font-size:12px;color:#8a6a4a">${C.length?C.map((p,i)=>`Bò ${i+1}: ${p.age>=MAT.bo?'xuất được':(p.bred?'đã đẻ, ':'')+p.age+'/'+MAT.bo+' ngày'}`).join(' · '):'Chưa có bò. Mua bê con về nuôi, cho ăn mỗi ngày, 3 ngày biết đẻ, 4 ngày xuất chuồng.'}</p>`+
+    `<p class="st" style="font-size:12px;color:#8a6a4a">${C.length?grpAge(C,MAT.bo,'con'):'Chưa có bò. Mua bê con về nuôi, cho ăn mỗi ngày, 4 ngày biết đẻ, 5 ngày xuất chuồng.'}</p>`+
     row('Cho bò ăn cỏ',hungry?`${V(2e4*hungry)} cỏ. Ngày nào cho ăn thì bò lớn thêm`:'Hôm nay đã cho ăn',btn('bfeed',hungry?V(2e4*hungry):'Đã cho ăn',!hungry||S.money<2e4*hungry))+
     row('Mua bê con',`${C.length}/${CAP.bo} con · nuôi 4 ngày thì cứ 2 con đẻ 1 bê, 5 ngày xuất chuồng`,btn('bbuy','250k',C.length>=CAP.bo||S.money<25e4))+row('Mua đầy chuồng',`${CAP.bo-C.length} con · ${V(25e4*(CAP.bo-C.length))}`,btn('bbuyall','Mua',C.length>=CAP.bo||S.money<25e4*(CAP.bo-C.length)))+
     row(`Xuất 1 bò lớn (còn ${ready} con lớn)`,`+${YLD.bo} phần thịt bò`,btn('bkill1','Xuất 1 con',!ready))+row('Xuất hết bò lớn',`+${YLD.bo*ready} phần thịt bò`,btn('bkill','Xuất hết',!ready));}
   if(kind==='ao'){const A=F.ao||(F.ao=[]),ready=A.filter(p=>p.age>=aoM(p)).length,hungry=A.filter(p=>p.fed!==S.day).length;h=`<div class="row"><h3 class="t">Ao nuôi cá & hải sản · ${A.length} lứa</h3>${close}</div>`+
-    `<p class="st" style="font-size:12px;color:#8a6a4a">${A.length?A.map((p,i)=>`${p.t==='ca'?'Cá':'Tôm cua'} ${i+1}: ${p.age>=aoM(p)?'thu được rồi':p.age+'/'+aoM(p)+' ngày'}`).join(' · '):'Ao còn trống. Thả cá giống hoặc tôm cua ốc, cho ăn mỗi ngày, cá 4 ngày, tôm cua 6 ngày là thu hoạch.'}</p>`+
+    `<p class="st" style="font-size:12px;color:#8a6a4a">${A.length?[A.some(p=>p.t==='ca')?'Cá — '+grpAge(A.filter(p=>p.t==='ca'),MAT.ca,'lứa','thu được'):'',A.some(p=>p.t!=='ca')?'Tôm cua — '+grpAge(A.filter(p=>p.t!=='ca'),MAT.hs,'lứa','thu được'):''].filter(Boolean).join('<br>'):'Ao còn trống. Thả cá giống hoặc tôm cua ốc, cho ăn mỗi ngày, cá 4 ngày, tôm cua 6 ngày là thu hoạch.'}</p>`+
     row('Cho cá, tôm cua ăn',hungry?`${V(15e3*hungry)} thức ăn. Ngày nào cho ăn thì lớn thêm`:'Hôm nay đã cho ăn',btn('afeed',hungry?V(15e3*hungry):'Đã cho ăn',!hungry||S.money<15e3*hungry))+
     row('Thả giống tôm, cua, ốc',`+${YLD.hs} hải sản sau 6 ngày`,btn('abuy','570k',A.length>=CAP.ao||S.money<57e4))+
     row('Thả cá giống (cá rô, cá lóc)',`+${YLD.ca} phần cá sau 4 ngày`,btn('abuyc','270k',A.length>=CAP.ao||S.money<27e4))+
