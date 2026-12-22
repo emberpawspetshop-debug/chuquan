@@ -809,7 +809,7 @@ function farmMsg(t,c='#9cff57'){say('town',P.x,P.y,t,c,1.3);}
 function plotAct(){
   const P_=S.farm.plots.slice(0,S.farm.np),by=k=>P_.filter(p=>p.st===k);
   const ripe=by(3),dry=by(1),empty=by(0),grow=by(2);
-  if(ripe.length)return{l:`Thu hoạch hết ${ripe.length} luống (+${ripe.length*96} rau)`,f:()=>{ripe.forEach(p=>{p.st=0;p.t=0;});S.inv.rau+=ripe.length*24;S.st.harv=(S.st.harv||0)+ripe.length;S.energy=clamp(S.energy-1-ripe.length*.3,0,100);farmMsg(`+${ripe.length*24} rau tươi`);}};
+  if(ripe.length)return{l:`Thu hoạch hết ${ripe.length} luống (+${ripe.length*96} rau)`,f:()=>{ripe.forEach(p=>{p.st=0;p.t=0;});S.inv.rau+=ripe.length*96;S.st.harv=(S.st.harv||0)+ripe.length;S.energy=clamp(S.energy-1-ripe.length*.3,0,100);farmMsg(`+${ripe.length*96} rau tươi`);}};
   if(dry.length)return{l:`Tưới nước hết ${dry.length} luống`,f:()=>{dry.forEach(p=>{p.st=2;p.t=0;});S.energy=clamp(S.energy-1,0,100);farmMsg('Tưới xong, 2 tiếng nữa rau lớn','#81d4fa');}};
   if(empty.length){const c=empty.length*4e3;return{l:`Gieo hạt hết ${empty.length} luống (${V(c)})`,dis:S.money<c,f:()=>{S.money-=c;S.todayNL+=c;empty.forEach(p=>p.st=1);S.st.sow=(S.st.sow||0)+1;S.energy=clamp(S.energy-1,0,100);farmMsg('Đã gieo hạt, nhớ tưới nước nhé');}};}
   const m=grow.length?Math.max(...grow.map(p=>p.t)):0;return{l:`Rau đang lớn ${Math.round(m/120*100)}%`,dis:1};
